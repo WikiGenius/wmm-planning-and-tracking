@@ -34,6 +34,12 @@ The original framework is organized into three layers, from the task to the actu
 
 *Original planning architecture. The implementation also has an optional online kinematic correction mode. Evaluating a prescribed reference online is not online replanning.*
 
+| Outer feedback | Dynamic feedback |
+| --- | --- |
+| ![Original handwritten outer-feedback diagram](media/demo/outer-feedback.png) | ![Original handwritten dynamic-feedback diagram](media/demo/dynamic-feedback.png) |
+
+*Original handwritten architecture sketches. These describe the earlier planning and control framework, not the corrected standalone adaptive benchmark.*
+
 ### Model and controller
 
 The robot has eight configuration coordinates and five independent wheel/arm rates. With $\eta=[\theta_r,\theta_l,q_1,q_2,q_3]^T$, the nonholonomic velocity constraint is represented by
@@ -75,6 +81,10 @@ The newer, self-contained benchmark uses a corrected axle-centered reduced model
 In the high case, the time-weighted RMS norm of the five angular tracking errors falls from **3.045 to 0.137 rad**, while RMS commanded torque norm rises from **12.26 to 13.64 N·m**. This comparison shows the tracking/effort trade-off for the tested model, not a general robustness guarantee. Net signed actuator work is reported separately; it is not electrical energy consumption.
 
 [Adaptive formulation, assumptions and model checks](adaptive-control/README.md) · [Numerical results](adaptive-control/results.csv) · [Parameters](adaptive-control/parameters.json)
+
+### Historical adaptive-control figures
+
+The [original coursework plots](adaptive-control/README.md#original-coursework-figures) show the base path, tracking error, disturbance estimate, arm tracking, and control effort from the May 2026 presentation. They are separate from the corrected benchmark above.
 
 ## Run the demo
 
