@@ -1,57 +1,76 @@
 # Adaptive disturbance rejection on a wheeled mobile manipulator
 
-A constant torque bias on the right wheel pushes the robot away from its planned path. Can an online estimate recover tracking, and how much extra torque does that take? This MATLAB experiment compares two controllers on the same five actuated coordinates, with the same plant, reference, feedback gains, and injected disturbance.
+Adaptive feedback linearization for a differential-drive mobile manipulator with two actuated wheels and a three-joint arm. The objective is to track a prescribed offline reference despite matched actuator disturbances.
 
-![Axle paths and joint-space tracking errors for nominal and adaptive feedback linearization](comparison.png)
+Both controllers use the same plant, reference and feedback gains. The nominal controller applies feedback linearization; the adaptive controller additionally estimates and compensates for the disturbance online. This is online disturbance adaptation, not online trajectory replanning.
+
+## Corrected benchmark
+
+![Comparison of nominal and adaptive axle paths and reduced-coordinate tracking errors](comparison.png)
+
+*High asymmetric torque disturbance: the adaptive controller follows the reference more closely and substantially reduces the tracking-error norm.*
+
+| Matched torque disturbance | Nominal RMS error (rad) | Adaptive RMS error (rad) | Reduction |
+| --- | ---: | ---: | ---: |
+| Moderate constant | 0.754 | 0.041 | 94.53% |
+| High asymmetric constant | 3.045 | 0.137 | 95.52% |
+| Sinusoidal, five frequencies | 0.956 | 0.213 | 77.77% |
+
+The high case applies a matched disturbance of [0.9, 0.1, 0.1, 0.1, 0.1] N·m to the two wheels and three arm joints.
+
+| High-disturbance metric | Nominal | Adaptive |
+| --- | ---: | ---: |
+| RMS commanded torque norm (N·m) | 12.26 | 13.64 |
+| Net signed actuator work (J) | 96.72 | 96.47 |
+
+The reduction in tracking error comes with increased RMS control effort. Net signed work allows braking work to offset positive work; it is not electrical energy consumption. See [full numerical results](results.csv).
+
+## Animation
+
+<p align="center">
+  <img src="nominal-vs-adaptive.gif" alt="Original coursework simulation of nominal and adaptive mobile-manipulator tracking" width="680">
+</p>
+
+*Original May 2026 coursework simulation (slide 11): black dashed — reference; blue — nominal feedback linearization; red — adaptive feedback linearization.*
+
+This animation uses the earlier model and mount-path visualization, not the corrected axle-centered benchmark. The earlier high-disturbance experiment reported a 92.71% RMS tracking-error reduction (2.50076 to 0.182203 rad). The corrected benchmark reports 95.52% for its own high-disturbance case; the two numbers are not a controlled comparison of model versions.
+
+## Original coursework diagnostics
+
+These plots from the original SCE 527 presentation illustrate the adaptive mechanism and its control-effort trade-off. They are historical results, separate from the corrected benchmark above.
+
+### Disturbance estimation
+
+![Applied matched disturbance and estimated disturbance for the five actuators](original-coursework/disturbance-estimate.png)
+
+The adaptive estimates evolve online in response to tracking error. Several channels retain estimation error, so improved tracking does not imply exact disturbance identification.
+
+### Control effort and mechanical work
+
+![Original nominal and adaptive commanded torque norms and cumulative mechanical work](original-coursework/control-effort.png)
+
+The original experiment illustrates the tracking–effort trade-off. The cumulative mechanical-energy plot is retained under its original label; it is not a measurement of electrical energy consumption.
+
+Additional historical plots: [base path](original-coursework/base-path.png) · [tracking error](original-coursework/tracking-error.png) · [arm joint tracking](original-coursework/arm-tracking.png).
 
 ## Run the comparison
 
-From the repository root, run the following in MATLAB. The simulation uses core MATLAB functions and was tested with R2025a Update 1.
+From the repository root, run the following in MATLAB (tested with R2025a Update 1).
 
 ```matlab
 cd('adaptive-control')
 results = run_demo();
 ```
 
-Use `run_demo(true)` to replay both high-disturbance trajectories in 3-D. Each invocation checks the model, runs six ten-second simulations, and writes the results table and comparison figure under the repository’s ignored `results/` folder.
+Each invocation checks the model, runs six ten-second simulations, and writes the results table and comparison figure under the repository's ignored `results/` folder.
 
-| Matched torque disturbance | Nominal RMS (rad) | Adaptive RMS (rad) | Reduction |
-| --- | ---: | ---: | ---: |
-| Moderate constant | 0.754 | 0.041 | 94.53% |
-| High asymmetric constant | 3.045 | 0.137 | 95.52% |
-| Sinusoidal, five frequencies | 0.956 | 0.213 | 77.77% |
-
-The high case adds [0.9, 0.1, 0.1, 0.1, 0.1] NÂ·m to the right wheel, left wheel, and three arm joints. Adaptation lowers angular tracking error and raises RMS torque from 12.26 to 13.64 NÂ·m. Net actuator work is 96.72 J nominal and 96.47 J adaptive. This signed integral allows braking work to offset positive work. [Full results](results.csv)
-
-## Animation
-
-<p align="center">
-  <img src="nominal-vs-adaptive.gif" alt="Nominal and adaptive robot motion under the high asymmetric torque bias" width="680">
-</p>
-
-The committed GIF is the original animation embedded in slide 11 (*Robot Demo: Animation and Key Snapshots*) of my May 2026 Adaptive Feedback Linearization course presentation. It is preserved byte-for-byte (1000 Ã— 709 pixels, 128 frames). The black dashed curve is the reference, blue is nominal feedback linearization, and red is adaptive feedback linearization. The presentation's original high-disturbance experiment reported a 92.71% RMS tracking-error reduction (2.50076 to 0.182203 rad); the corrected axle-centered benchmark in this repository reports 95.52% (3.045443 to 0.136503 rad). These are separate model versions; the original animation illustrates the earlier experiment and is not quantitative evidence for the corrected results.
-
-To generate an animation directly from the MATLAB ODE45 simulation:
+Use `run_demo(true)` to replay the corrected high-disturbance trajectories in 3D. To export the corrected animation separately:
 
 ```matlab
 run_demo(true, fullfile(pwd,'nominal-vs-adaptive-local.gif'));
 ```
 
-The local animation uses the corrected benchmark and a different renderer. It requires an interactive MATLAB graphics session. Use a separate output filename to preserve the original presentation GIF.
-
-## Original coursework figures
-
-The following five images are preserved from slides 12–16 of the original SCE 527 adaptive feedback linearization presentation. These are historical simulation figures, not outputs of the corrected axle-centered benchmark. No experiment was rerun for this update.
-
-| Base path | Tracking error |
-| --- | --- |
-| ![Original base path](original-coursework/base-path.png) | ![Original tracking error](original-coursework/tracking-error.png) |
-
-| Disturbance estimate | Arm tracking |
-| --- | --- |
-| ![Original disturbance estimate](original-coursework/disturbance-estimate.png) | ![Original arm tracking](original-coursework/arm-tracking.png) |
-
-![Original control effort](original-coursework/control-effort.png)
+The local animation requires an interactive MATLAB graphics session. The separate filename preserves the original coursework GIF.
 
 ## From robot geometry to torque
 
