@@ -4,12 +4,6 @@ How can a mobile base and an arm execute a coordinated motion while respecting t
 
 I study these questions using a differential-drive mobile manipulator with two actuated wheels and a three-joint arm. The project connects motion planning, kinematic coordination and torque-level tracking, then investigates adaptive disturbance rejection.
 
-<p align="center">
-  <img src="adaptive-control/nominal-vs-adaptive.gif" alt="Animated comparison of the nominal and adaptive mobile manipulator trajectories" width="680">
-</p>
-
-*Original May 2026 simulation animation (course presentation, slide 11). Black dashed: reference; blue: nominal feedback linearization; red: adaptive feedback linearization. Both controllers track the same reference. This is the original mount-path visualization, not a replay of the corrected benchmark below.*
-
 [Run the adaptive demo](#run-the-demo) · [Three-layer architecture](#planning-to-control) · [Results](#adaptive-disturbance-rejection) · [Project report (PDF)](report/Muhammed_Elyamani_paper.pdf)
 
 ## Why this problem matters
@@ -28,17 +22,21 @@ The original framework is organized into three layers, from the task to the actu
 | **2 — Kinematic coordination** | Reference and robot state → admissible wheel and joint rate commands | Kanayama-style base tracking and arm velocity PD |
 | **1 — Dynamic tracking** | Desired reduced-coordinate motion and robot state → actuator torques | Reduced-coordinate feedback linearization |
 
+### Offline and online execution
+
+**Offline motion planning** — The trajectory planner generates a fixed, time-parameterized reference before execution. The dynamic feedback controller tracks that reference using the measured state.
+
 <p align="center">
-  <img src="media/demo/offline_motion_planner_block_diagram.png" alt="Original offline planning architecture" width="720">
+  <img src="media/demo/offline_motion_planner_block_diagram.png" alt="Offline motion planning with inner dynamic feedback" width="820">
 </p>
 
-*Original planning architecture. The implementation also has an optional online kinematic correction mode. Evaluating a prescribed reference online is not online replanning.*
+**Online motion control with kinematic feedback** — The outer feedback loop uses the current task-space state to correct the commanded motion during execution. In the implemented online mode, the base Kanayama controller and arm velocity PD modify the desired reduced-coordinate velocities while the offline position and acceleration references are retained.
 
-| Outer feedback | Dynamic feedback |
-| --- | --- |
-| ![Original handwritten outer-feedback diagram](media/demo/outer-feedback.png) | ![Original handwritten dynamic-feedback diagram](media/demo/dynamic-feedback.png) |
+<p align="center">
+  <img src="media/demo/outer-feedback.png" alt="Online motion control architecture with outer task-space and inner dynamic feedback" width="820">
+</p>
 
-*Original handwritten architecture sketches. These describe the earlier planning and control framework, not the corrected standalone adaptive benchmark.*
+Both architectures use dynamic feedback linearization. The distinction is whether the reference is fixed or receives online kinematic correction; the online mode is not full online trajectory replanning. See the [controller implementation](wheeled_manipulator_framework/control/controllers/mm_closed_loop_dynamics.m) and [inner dynamic feedback sketch](media/demo/dynamic-feedback.png).
 
 ### Model and controller
 
@@ -82,9 +80,7 @@ In the high case, the time-weighted RMS norm of the five angular tracking errors
 
 [Adaptive formulation, assumptions and model checks](adaptive-control/README.md) · [Numerical results](adaptive-control/results.csv) · [Parameters](adaptive-control/parameters.json)
 
-### Historical adaptive-control figures
-
-The [original coursework plots](adaptive-control/README.md#original-coursework-figures) show the base path, tracking error, disturbance estimate, arm tracking, and control effort from the May 2026 presentation. They are separate from the corrected benchmark above.
+The [original coursework animation and plots](adaptive-control/README.md#animation) document the earlier May 2026 experiment separately from this corrected benchmark.
 
 ## Run the demo
 
@@ -109,13 +105,13 @@ The committed GIF is the original May 2026 course presentation animation. To exp
 
 ## Original simulation experiments
 
-These are historical report figures, not outputs of the newer adaptive benchmark.
+The original report evaluates dynamic tracking alone (E1), offline planner references (E2), disturbed execution without full feedback compensation (E3), and full-stack control under disturbance (E4).
 
-| Planner only | Full stack under disturbance | Reduced-coordinate tracking error |
-| --- | --- | --- |
-| ![Planner-only base path](media/demo/planner_only_base_path.png) | ![Full stack base path under disturbance](media/demo/full_stack_base_path_disturbance.png) | ![Full stack angular tracking error](media/demo/full_stack_tracking_error_eta.png) |
+| Offline planner reference (E2) | Full-stack execution under disturbance (E4) |
+| --- | --- |
+| ![Offline planner base path](media/demo/planner_only_base_path.png) | ![Full-stack base path under disturbance](media/demo/full_stack_base_path_disturbance.png) |
 
-The report considers dynamic tracking alone (E1), planner-only references (E2), disturbed execution without full feedback compensation (E3), and the full stack under disturbance (E4). See the [report](report/Muhammed_Elyamani_paper.pdf) and [saved figures](report/figures).
+These are historical simulation results, separate from the corrected adaptive benchmark. For the detailed [tracking-error plot](media/demo/full_stack_tracking_error_eta.png), derivations and additional experiments, see the [report](report/Muhammed_Elyamani_paper.pdf) and [saved figures](report/figures).
 
 ## Repository guide
 
